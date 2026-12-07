@@ -115,6 +115,13 @@ namespace OpenUtau.Core {
                 if (Directory.Exists(AdditionalSingersPath)) {
                     list.Add(AdditionalSingersPath);
                 }
+                // UtauDarwin patch: allow the host to register multiple singer roots.
+                string singerDirs = Environment.GetEnvironmentVariable("UTAUDARWIN_SINGER_DIRS");
+                if (!string.IsNullOrEmpty(singerDirs)) {
+                    list.AddRange(singerDirs
+                        .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+                        .Where(Directory.Exists));
+                }
                 return list.Distinct().ToList();
             }
         }
