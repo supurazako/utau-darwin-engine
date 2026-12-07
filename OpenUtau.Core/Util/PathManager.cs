@@ -15,6 +15,15 @@ namespace OpenUtau.Core {
     public class PathManager : SingletonBase<PathManager> {
         public PathManager() {
             RootPath = Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
+            // UtauDarwin patch: keep the embedded engine's data separate from OpenUtau.
+            // The host sets this to ~/Library/Application Support/UtauDarwin.
+            string dataPathOverride = Environment.GetEnvironmentVariable("UTAUDARWIN_DATA_PATH");
+            if (!string.IsNullOrEmpty(dataPathOverride)) {
+                DataPath = Path.GetFullPath(dataPathOverride);
+                CachePath = Path.Combine(DataPath, "Cache");
+                HomePathIsAscii = IsAsciiPath(DataPath);
+                return;
+            }
             if (OS.IsMacOS()) {
                 string userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 DataPath = Path.Combine(userHome, "Library", "OpenUtau");
@@ -155,6 +164,17 @@ namespace OpenUtau.Core {
             // Drop the slot registry's cache and session: everything below is re-rendered.
             OpenUtau.Core.PlaybackManager.Inst.MixPlanner.Clear();
             OpenUtau.Core.DocManager.Inst.ExecuteCmd(new OpenUtau.Core.WaveformReadyNotification());
+        }
+
+        static bool IsAsciiPath(string path) {
+            var etor = StringInfo.GetTextElementEnumerator(path);
+            while (etor.MoveNext()) {
+                string s = etor.GetTextElement();
+                if (s.Length != 1 || s[0] >= 128) {
+                    return false;
+                }
+            }
+            return true;
         }
 
         readonly static string[] sizes = { "B", "KB", "MB", "GB", "TB", "PB", "EB" };
